@@ -1,0 +1,20 @@
+# Core project dependencies
+pandas
+numpy
+requests
+duckdb
+dbt-core
+dbt-duckdb
+jupyterlab
+ipykernel
+matplotlib
+seaborn
+plotly
+scipy
+python-dotenv
+
+# Development and testing
+pytest
+
+# Optional extension (install when predictive analysis is implemented)
+# scikit-learn
