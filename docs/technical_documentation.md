@@ -386,3 +386,8 @@ TalentPulse is portfolio-ready when a reviewer can:
 ## 15. Documentation maintenance
 
 This file is the source of truth for the project's technical plan. Update it whenever architecture, dependencies, data sources, model grain, pipeline behavior, or deliverables change. Mark checklist items complete only after implementation has been verified in the repository.
+
+
+## 16. GitHub Actions-first execution update
+
+As of 2026-12-15, GitHub Actions is the primary environment for installing project dependencies and running automated checks. Local Python execution is optional. The initial workflow is `.github/workflows/ci.yml`; it installs `requirements.txt`, verifies DuckDB/Pandas/NumPy imports, and runs pytest on pushes, pull requests, and manual dispatches. The hosted runner is temporary, so generated databases and data files do not persist unless explicitly uploaded as workflow artifacts or stored externally.
