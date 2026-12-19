@@ -1,4 +1,4 @@
-name: TalentPulse CI
+name: TalentPulse CI and Data Pipeline
 
 on:
   push:
@@ -7,30 +7,37 @@ on:
     branches: [master, main]
   workflow_dispatch:
 
-jobs:
-  validate:
-    name: Install and validate Python environment
-    runs-on: ubuntu-latest
+permissions:
+  contents: read
 
+jobs:
+  validate-and-ingest:
+    name: Validate code and build DuckDB layers
+    runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: "pip"
-
       - name: Upgrade pip
         run: python -m pip install --upgrade pip
-
       - name: Install project dependencies
         run: python -m pip install -r requirements.txt
-
       - name: Verify core data stack
-        run: |
-          python -c "import duckdb, pandas, numpy; print('DuckDB:', duckdb.__version__); print('Pandas:', pandas.__version__); print('NumPy:', numpy.__version__)"
-
+        run: python -c "import duckdb, pandas, numpy; print('DuckDB:', duckdb.__version__); print('Pandas:', pandas.__version__); print('NumPy:', numpy.__version__)"
       - name: Run automated tests
         run: python -m pytest -q
+      - name: Ingest public job-postings dataset
+        run: python ingestion/ingest_nextgig.py
+      - name: Upload DuckDB database and source metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: talentpulse-duckdb-${{ github.run_number }}
+          path: |
+            data/talentpulse.duckdb
+            data/raw/source_metadata.json
+          if-no-files-found: error
+          retention-days: 7
