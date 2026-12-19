@@ -39,5 +39,6 @@ jobs:
           path: |
             data/talentpulse.duckdb
             data/raw/source_metadata.json
+            data/profile_report.json
           if-no-files-found: error
           retention-days: 7
