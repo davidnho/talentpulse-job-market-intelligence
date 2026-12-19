@@ -13,7 +13,7 @@ Known limitations: this is a point-in-time snapshot, not a live feed; date_poste
 
 ## Execution environment
 
-GitHub Actions Ubuntu runner with Python 3.11. Local Python is optional. The runner is ephemeral; the DuckDB database and source metadata are uploaded as a 7-day workflow artifact. No database persistence beyond that artifact is implied.
+GitHub Actions Ubuntu runner with Python 3.11 and DuckDB Python package pinned to 1.5.0. This produces storage format version 68, which is compatible with DBeaver installations that support storage versions 64–68. Avoid allowing CI to silently upgrade DuckDB to 2.x unless the DBeaver driver is also upgraded or a compatibility storage version is explicitly selected. Local Python is optional. The runner is ephemeral; the DuckDB database and source metadata are uploaded as a 7-day workflow artifact. No database persistence beyond that artifact is implied.
 
 ## Implemented pipeline
 
@@ -76,3 +76,4 @@ The pipeline now creates:
 | 1.0 | Initial project specification |
 | 1.1 | GitHub Actions-first execution approach |
 | 1.2 | NextGig Parquet source and DuckDB Bronze/Silver/Gold ingestion |
+| 1.3 | Pin DuckDB 1.5.0 to keep generated database files compatible with DBeaver storage versions 64–68 |
