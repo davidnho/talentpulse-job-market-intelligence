@@ -119,13 +119,65 @@ def build(metadata):
         }
         if not counts["bronze_rows"] or not counts["silver_rows"]:
             raise ValueError(f"Pipeline produced no usable rows: {counts}")
+
+        # Profile coverage and data quality before designing downstream models.
+        profile = {
+            "salary_non_null_rows": con.execute(
+                "SELECT count(*) FROM silver.job_postings WHERE salary_min IS NOT NULL OR salary_max IS NOT NULL"
+            ).fetchone()[0],
+            "salary_complete_pairs": con.execute(
+                "SELECT count(*) FROM silver.job_postings WHERE salary_min IS NOT NULL AND salary_max IS NOT NULL"
+            ).fetchone()[0],
+            "invalid_salary_ranges": con.execute(
+                "SELECT count(*) FROM silver.job_postings WHERE salary_min IS NOT NULL AND salary_max IS NOT NULL AND salary_min > salary_max"
+            ).fetchone()[0],
+            "date_posted_non_null_rows": con.execute(
+                "SELECT count(*) FROM silver.job_postings WHERE date_posted IS NOT NULL"
+            ).fetchone()[0],
+            "skills_non_null_rows": con.execute(
+                "SELECT count(*) FROM silver.job_postings WHERE skills_required IS NOT NULL AND trim(skills_required) <> ''"
+            ).fetchone()[0],
+            "distinct_companies": con.execute(
+                "SELECT count(DISTINCT company_name) FROM silver.job_postings WHERE company_name IS NOT NULL"
+            ).fetchone()[0],
+            "distinct_countries": con.execute(
+                "SELECT count(DISTINCT country) FROM silver.job_postings WHERE country IS NOT NULL"
+            ).fetchone()[0],
+            "distinct_normalized_titles": con.execute(
+                "SELECT count(DISTINCT normalized_job_title) FROM silver.job_postings WHERE normalized_job_title IS NOT NULL"
+            ).fetchone()[0],
+        }
+        profile["top_target_titles"] = [
+            {"title": row[0], "postings": row[1]}
+            for row in con.execute(
+                "SELECT coalesce(normalized_job_title, job_title), count(*) AS n "
+                "FROM gold.target_job_postings GROUP BY 1 ORDER BY n DESC LIMIT 15"
+            ).fetchall()
+        ]
+        profile["sample_skills_values"] = [
+            row[0] for row in con.execute(
+                "SELECT skills_required FROM silver.job_postings "
+                "WHERE skills_required IS NOT NULL AND trim(skills_required) <> '' LIMIT 5"
+            ).fetchall()
+        ]
+        profile["sample_non_target_titles"] = [
+            row[0] for row in con.execute(
+                "SELECT coalesce(normalized_job_title, job_title) "
+                "FROM silver.job_postings WHERE NOT regexp_matches("
+                "lower(coalesce(normalized_job_title, job_title)), "
+                f"'{ROLE_PATTERN}') LIMIT 10"
+            ).fetchall()
+        ]
     result = {
         **counts,
+        "profile": profile,
         "database_path": str(DB.relative_to(ROOT)),
         "database_size_bytes": DB.stat().st_size,
         "source_sha256": metadata["sha256"],
     }
-    print(json.dumps(result, indent=2))
+    report_path = ROOT / "data" / "profile_report.json"
+    report_path.write_text(json.dumps(result, indent=2, default=str), encoding="utf-8")
+    print(json.dumps(result, indent=2, default=str))
     return result
 
 
