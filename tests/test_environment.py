@@ -1,5 +1,6 @@
 """Smoke tests for the TalentPulse Python environment."""
 
+
 def test_core_data_stack_imports():
     import duckdb
     import numpy
@@ -13,5 +14,7 @@ def test_core_data_stack_imports():
 def test_duckdb_in_memory_query():
     import duckdb
 
-    result = duckdb.sql("SELECT 1 AS value").fetchone()
+    with duckdb.connect(database=":memory:") as connection:
+        result = connection.execute("SELECT 1 AS value").fetchone()
+
     assert result == (1,)
