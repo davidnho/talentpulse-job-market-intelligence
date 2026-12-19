@@ -40,12 +40,32 @@ Entry point: `ingestion/ingest_nextgig.py`.
 
 `.github/workflows/ci.yml` runs on push, pull request, or manual dispatch. It installs dependencies, verifies DuckDB/Pandas/NumPy, runs pytest, executes ingestion, and uploads `data/talentpulse.duckdb` plus `data/raw/source_metadata.json` for seven days. The Parquet source and database are excluded from Git.
 
+## Dataset profiling observations (Run #10)
+
+- Bronze: 112,816 rows; Silver: 112,816 rows; initial Gold target subset: 641 rows (0.57% of Silver).
+- Salary present in at least one bound for 52,106 rows; both bounds present for 46,885 rows.
+- Three rows have both salary bounds populated with minimum greater than maximum; these are retained for now and flagged for later Silver quality handling.
+- Posting date populated for 793 rows only. Do not use this source for a complete time-series trend.
+- Skills field populated for 80,412 rows across the full dataset.
+- 13,412 distinct company names, 540 distinct country values, and 58,171 distinct normalized titles.
+- The top target titles include Data Engineer (55), Data Scientist (47), and Data Analyst (35). The current title regex is a narrow first-pass classifier and must be reviewed for coverage.
+- Sample skills values are JSON arrays of strings, so the pipeline can parse them using DuckDB JSON functions.
+
+## Skills model update
+
+The pipeline now creates:
+
+- `gold.bridge_job_skill`: one row per target posting and normalized skill association.
+- `gold.dim_skill`: one row per normalized skill, with posting count.
+- `gold.job_market_by_skill`: skill demand aggregate ordered by posting count.
+
+`job_posting_key` is a generated surrogate within this one-run snapshot. It is not a persistent source ID and must not be used to claim longitudinal identity or implement SCD Type 2.
+
 ## Next steps
 
-- Inspect actual row counts, null rates, role title coverage, and salary completeness.
-- Validate role-filter precision/recall with sampled rows.
-- Parse skills JSON into a normalized job-skill bridge.
-- Add salary and date quality tests.
+- Review top skills and target-role coverage from the next successful workflow artifact.
+- Improve target-role classification based on sampled normalized titles.
+- Add tests for malformed skill JSON, empty skills, bridge uniqueness, and salary bounds.
 - Configure dbt models after the raw and standardized structures are reviewed.
 - Build Jupyter analysis and Tableau dashboards from Gold outputs.
 
